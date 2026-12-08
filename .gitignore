@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+dist/
+build/
+
+# Environment & Secrets (NEVER commit secrets!)
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Android Signing Keys & Build Outputs (NEVER commit signing keys!)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+local.properties
+android/local.properties
+android/keystore.properties
+android/app/release/
+android/app/build/
+android/build/
+android/.gradle/
+android/capacitor-cordova-android-plugins/build/
+
+# APK outputs (deliver via Releases, not source control)
+*.apk
+*.aab
+*.idsig
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

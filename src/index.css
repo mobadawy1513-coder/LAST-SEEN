@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    direction: rtl;
+    scroll-behavior: smooth;
+    background-color: #06070d;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(124, 58, 237, 0.24), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 85% 90%, rgba(88, 28, 135, 0.16), transparent 70%),
+      #06070d;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-[#0d1124]/75 backdrop-blur-xl border border-purple-500/20 shadow-glass;
+  }
+
+  .glass-input {
+    @apply w-full rounded-xl bg-[#070914]/85 border border-purple-500/25 px-4 py-3 text-slate-100 placeholder-slate-500 outline-none transition-all duration-200 focus:border-purple-400 focus:ring-2 focus:ring-purple-500/25;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-purple-600 via-violet-600 to-fuchsia-600 px-5 py-3 font-semibold text-white shadow-glow transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white/5 border border-purple-400/25 px-5 py-3 font-medium text-slate-100 backdrop-blur-md transition-all duration-200 hover:bg-purple-500/15 hover:border-purple-400/50 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-rose-500/15 border border-rose-500/35 px-4 py-2.5 font-medium text-rose-200 transition-all duration-200 hover:bg-rose-500/25 active:scale-[0.98];
+  }
+}
+
+/* Envelope 3D flap animation helper */
+.envelope-perspective {
+  perspective: 1200px;
+}
+
+.envelope-flap {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.envelope-flap.opened {
+  transform: rotateX(180deg);
+}
