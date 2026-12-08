@@ -22,7 +22,7 @@ describe('WhatsApp Share Templates & Expiry Logic', () => {
     expect(msg).toContain('افتح الرابط وأدخل الاسم وكلمة المرور لقراءة الرسالة.');
 
     const waUrl = buildWhatsAppShareUrl(msg);
-    expect(waUrl.startsWith('https://wa.me/?text=')).toBe(true);
+    expect(waUrl.startsWith('https://api.whatsapp.com/send?text=')).toBe(true);
   });
 
   it('supports separate link and password WhatsApp messages', () => {

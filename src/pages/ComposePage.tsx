@@ -119,6 +119,12 @@ export function ComposePage() {
         isReply,
       };
 
+      try {
+        sessionStorage.setItem(`lastseen_share_${result.slug}`, JSON.stringify(draftState));
+      } catch {
+        // Ignore storage quota errors
+      }
+
       navigate(`/share/${result.slug}`, { state: draftState });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'حدث خطأ أثناء تشفير وحفظ الرسالة.');

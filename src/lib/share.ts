@@ -63,7 +63,7 @@ export function buildWhatsAppPasswordOnlyMessage(title: string, password: string
 }
 
 export function buildWhatsAppShareUrl(text: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+  return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
 }
 
 export function openWhatsAppWithText(text: string): void {

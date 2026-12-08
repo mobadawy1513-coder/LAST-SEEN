@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   Check,
@@ -20,22 +20,58 @@ import {
   nativeShareText,
   openWhatsAppWithText,
 } from '@/lib/share';
+import { fetchLetterEnvelope } from '@/lib/lettersApi';
 import { formatArabicDate } from '@/lib/constants';
 import type { ShareDraftState } from '@/types';
+
+function loadSavedDraft(slug: string, routerState: ShareDraftState | null): ShareDraftState | null {
+  if (routerState) {
+    try {
+      sessionStorage.setItem(`lastseen_share_${slug}`, JSON.stringify(routerState));
+    } catch {
+      // ignore
+    }
+    return routerState;
+  }
+  try {
+    const raw = sessionStorage.getItem(`lastseen_share_${slug}`);
+    if (raw) return JSON.parse(raw) as ShareDraftState;
+  } catch {
+    // ignore
+  }
+  return null;
+}
 
 export function SharePage() {
   const { slug = '' } = useParams<{ slug: string }>();
   const location = useLocation();
-  const draft = (location.state as ShareDraftState | null) || null;
+  const initialDraft = loadSavedDraft(slug, (location.state as ShareDraftState | null) || null);
 
+  const [title, setTitle] = useState(initialDraft?.title || 'رسالة سرية');
+  const [password, setPassword] = useState(initialDraft?.password || '');
+  const [expiresAt, setExpiresAt] = useState<string | null>(initialDraft?.expiresAt ?? null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [separateMode, setSeparateMode] = useState(false);
 
-  const letterUrl = buildLetterUrl(slug);
-  const title = draft?.title || 'رسالة سرية';
-  const password = draft?.password || '';
+  // If the page was opened directly or refreshed in a new tab without sessionStorage,
+  // fetch the real letter title & expiry from the public envelope (never password!).
+  useEffect(() => {
+    if (initialDraft?.title) return;
+    fetchLetterEnvelope(slug)
+      .then((env) => {
+        if (env.found) {
+          if (env.title) setTitle(env.title);
+          if (env.expires_at !== undefined) setExpiresAt(env.expires_at);
+        }
+      })
+      .catch(() => {});
+  }, [slug, initialDraft?.title]);
 
-  const combinedText = buildWhatsAppCombinedMessage(title, letterUrl, password || '[كلمة المرور]');
+  const letterUrl = buildLetterUrl(slug);
+  const hasPassword = password.trim().length > 0;
+  const combinedText = hasPassword
+    ? buildWhatsAppCombinedMessage(title, letterUrl, password)
+    : buildWhatsAppLinkOnlyMessage(title, letterUrl);
 
   const handleCopy = async (key: string, value: string) => {
     const ok = await copyToClipboard(value);
@@ -61,7 +97,7 @@ export function SharePage() {
             <Sparkles className="h-8 w-8 text-emerald-300" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-            {draft?.isReply ? 'تم إنشاء الرد السري بنجاح!' : 'رسالتك السرية جاهزة للمشاركة!'}
+            {initialDraft?.isReply ? 'تم إنشاء الرد السري بنجاح!' : 'رسالتك السرية جاهزة للمشاركة!'}
           </h1>
           <p className="text-sm text-slate-400">
             تم تشفير الرسالة داخل جهازك. احتفظ بكلمة المرور لأن الخادم لا يخزنها ولا يستطيع استعادتها.
@@ -77,13 +113,13 @@ export function SharePage() {
           <div className="rounded-2xl border border-purple-500/20 bg-white/[0.03] p-3.5">
             <span className="text-xs text-slate-400 block">عدد المشاهدات</span>
             <strong className="text-sm text-purple-200 mt-1 block">
-              {draft?.maxViews ? `${draft.maxViews} مشاهدة` : 'غير محدود'}
+              {initialDraft?.maxViews ? `${initialDraft.maxViews} مشاهدة` : 'غير محدود'}
             </strong>
           </div>
           <div className="rounded-2xl border border-purple-500/20 bg-white/[0.03] p-3.5">
             <span className="text-xs text-slate-400 block">تنتهي في</span>
             <strong className="text-sm text-purple-200 mt-1 block">
-              {formatArabicDate(draft?.expiresAt)}
+              {formatArabicDate(expiresAt)}
             </strong>
           </div>
         </div>
@@ -107,41 +143,54 @@ export function SharePage() {
               onClick={() => handleCopy('link', letterUrl)}
               className="btn-secondary shrink-0 text-sm"
             >
-              {copiedField === 'link' ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+              {copiedField === 'link' ? (
+                <Check className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
               <span>{copiedField === 'link' ? 'تم النسخ' : 'نسخ الرابط'}</span>
             </button>
           </div>
         </div>
 
-        {/* Password Box */}
-        {password && (
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <KeyRound className="h-4 w-4 text-fuchsia-400" />
-              <span>كلمة المرور</span>
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                readOnly
-                value={password}
-                dir="ltr"
-                className="glass-input text-sm font-mono text-fuchsia-200"
-              />
-              <button
-                type="button"
-                onClick={() => handleCopy('password', password)}
-                className="btn-secondary shrink-0 text-sm"
-              >
-                {copiedField === 'password' ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                <span>{copiedField === 'password' ? 'تم النسخ' : 'نسخ كلمة المرور'}</span>
-              </button>
-            </div>
+        {/* Password Box (Editable if opened in a fresh session) */}
+        <div className="space-y-2">
+          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+            <KeyRound className="h-4 w-4 text-fuchsia-400" />
+            <span>كلمة المرور</span>
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="اكتب كلمة المرور هنا لتضمينها في رسالة واتساب"
+              dir="ltr"
+              className="glass-input text-sm font-mono text-fuchsia-200"
+            />
+            <button
+              type="button"
+              disabled={!hasPassword}
+              onClick={() => handleCopy('password', password)}
+              className="btn-secondary shrink-0 text-sm"
+            >
+              {copiedField === 'password' ? (
+                <Check className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+              <span>{copiedField === 'password' ? 'تم النسخ' : 'نسخ كلمة المرور'}</span>
+            </button>
           </div>
-        )}
+          {!hasPassword && (
+            <p className="text-xs text-amber-300/90">
+              لأن الصفحة أُعيد فتحها في جلسة جديدة (ولا نخزن كلمة المرور على الخادم)، اكتب كلمة المرور أعلاه لتظهر تلقائياً في رسالة واتساب.
+            </p>
+          )}
+        </div>
 
         {/* Guest Recovery Code Warning */}
-        {draft?.recoveryCode && (
+        {initialDraft?.recoveryCode && (
           <div className="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 space-y-2">
             <div className="flex items-center gap-2 text-amber-200 font-bold text-sm">
               <ShieldAlert className="h-4 w-4" />
@@ -155,11 +204,11 @@ export function SharePage() {
                 dir="ltr"
                 className="flex-1 rounded-lg bg-black/40 px-3 py-2 text-center font-mono text-sm font-bold text-amber-200"
               >
-                {draft.recoveryCode}
+                {initialDraft.recoveryCode}
               </code>
               <button
                 type="button"
-                onClick={() => handleCopy('recovery', draft.recoveryCode!)}
+                onClick={() => handleCopy('recovery', initialDraft.recoveryCode!)}
                 className="btn-secondary !py-2 text-xs"
               >
                 {copiedField === 'recovery' ? 'تم النسخ' : 'نسخ الرمز'}
@@ -205,11 +254,7 @@ export function SharePage() {
                 <span>مشاركة عبر واتساب</span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleNativeShare}
-                className="btn-primary text-sm"
-              >
+              <button type="button" onClick={handleNativeShare} className="btn-primary text-sm">
                 <Share2 className="h-4 w-4" />
                 <span>المشاركة عبر الهاتف</span>
               </button>
@@ -219,7 +264,11 @@ export function SharePage() {
                 onClick={() => handleCopy('all', combinedText)}
                 className="btn-secondary text-sm"
               >
-                {copiedField === 'all' ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                {copiedField === 'all' ? (
+                  <Check className="h-4 w-4 text-emerald-400" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
                 <span>{copiedField === 'all' ? 'تم النسخ' : 'نسخ البيانات كاملة'}</span>
               </button>
             </div>
@@ -238,7 +287,7 @@ export function SharePage() {
 
               <button
                 type="button"
-                disabled={!password}
+                disabled={!hasPassword}
                 onClick={() =>
                   openWhatsAppWithText(buildWhatsAppPasswordOnlyMessage(title, password))
                 }
