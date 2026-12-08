@@ -78,46 +78,35 @@ export async function createSecretLetter(input: CreateLetterInput): Promise<Crea
     recoveryHash = rec.hash;
   }
 
-  const { data, error } = await supabase
-    .from('letters')
-    .insert({
-      slug,
-      author_id: input.authorId,
-      is_guest: isGuest,
-      guest_recovery_hash: recoveryHash,
-      title,
-      sender_name: input.senderName?.trim() || null,
-      recipient_name: input.recipientName?.trim() || null,
-      paper_style: input.paperStyle,
-      ciphertext: encrypted.ciphertext,
-      iv: encrypted.iv,
-      salt: encrypted.salt,
-      kdf_params: encrypted.kdfParams,
-      password_verifier: encrypted.passwordVerifier,
-      max_views: input.maxViews,
-      expires_at: input.expiresAt,
-      allow_reply: input.allowReply,
-      allow_counter_letter: input.allowCounterLetter,
-      parent_letter_id: input.parentLetterId ?? null,
-    })
-    .select('id, slug')
-    .single();
+  const { data, error } = await supabase.rpc('create_letter_secure', {
+    p_slug: slug,
+    p_is_guest: isGuest,
+    p_guest_recovery_hash: recoveryHash,
+    p_title: title,
+    p_sender_name: input.senderName?.trim() || null,
+    p_recipient_name: input.recipientName?.trim() || null,
+    p_paper_style: input.paperStyle,
+    p_ciphertext: encrypted.ciphertext,
+    p_iv: encrypted.iv,
+    p_salt: encrypted.salt,
+    p_kdf_params: encrypted.kdfParams,
+    p_password_verifier: encrypted.passwordVerifier,
+    p_max_views: input.maxViews,
+    p_expires_at: input.expiresAt,
+    p_allow_reply: input.allowReply,
+    p_allow_counter_letter: input.allowCounterLetter,
+    p_parent_letter_id: input.parentLetterId ?? null,
+  });
 
   if (error || !data) {
     throw new Error(error?.message || 'تعذر حفظ الرسالة السرية. حاول مرة أخرى.');
   }
 
-  // If this letter is a reply to another letter, create the link in replies table
-  if (input.parentLetterId) {
-    await supabase.from('replies').insert({
-      original_letter_id: input.parentLetterId,
-      reply_letter_id: data.id,
-    });
-  }
+  const created = data as { id: string; slug: string };
 
   return {
-    id: data.id as string,
-    slug: data.slug as string,
+    id: created.id,
+    slug: created.slug,
     recoveryCode,
   };
 }

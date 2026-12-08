@@ -27,7 +27,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="last-seen.pages.dev" android:pathPrefix="/letter/" />
+                <data android:scheme="https" android:host="last-seen-8qm.pages.dev" android:pathPrefix="/letter/" />
             </intent-filter>
 
             <!-- Custom Deep Link scheme: lastseen://letter/ABC123 -->
