@@ -11,9 +11,11 @@ import {
   LogIn,
   WifiOff,
   AlertTriangle,
+  Activity,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePresence } from '@/contexts/PresenceContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 interface NavbarProps {
@@ -22,6 +24,7 @@ interface NavbarProps {
 
 export function Navbar({ isOnline }: NavbarProps) {
   const { user, profile, isAdmin, signOut } = useAuth();
+  const { onlineNow } = usePresence();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -77,10 +80,16 @@ export function Navbar({ isOnline }: NavbarProps) {
             <span>{user ? 'لوحة التحكم' : 'إدارة رسالة ضيف'}</span>
           </Link>
           {isAdmin && (
-            <Link to="/admin" className={navLinkClass('/admin')}>
-              <ShieldAlert className="h-4 w-4 text-fuchsia-400" />
-              <span>الإدارة</span>
-            </Link>
+            <>
+              <Link to="/analytics" className={navLinkClass('/analytics')}>
+                <Activity className="h-4 w-4 text-emerald-400" />
+                <span>المتواجدون ({onlineNow})</span>
+              </Link>
+              <Link to="/admin" className={navLinkClass('/admin')}>
+                <ShieldAlert className="h-4 w-4 text-fuchsia-400" />
+                <span>الإدارة</span>
+              </Link>
+            </>
           )}
         </nav>
 
@@ -139,10 +148,16 @@ export function Navbar({ isOnline }: NavbarProps) {
             <span>{user ? 'لوحة التحكم' : 'إدارة رسالة ضيف'}</span>
           </Link>
           {isAdmin && (
-            <Link to="/admin" onClick={() => setOpen(false)} className={navLinkClass('/admin')}>
-              <ShieldAlert className="h-4 w-4 text-fuchsia-400" />
-              <span>لوحة الإدارة</span>
-            </Link>
+            <>
+              <Link to="/analytics" onClick={() => setOpen(false)} className={navLinkClass('/analytics')}>
+                <Activity className="h-4 w-4 text-emerald-400" />
+                <span>المتواجدون الآن ({onlineNow})</span>
+              </Link>
+              <Link to="/admin" onClick={() => setOpen(false)} className={navLinkClass('/admin')}>
+                <ShieldAlert className="h-4 w-4 text-fuchsia-400" />
+                <span>لوحة الإدارة</span>
+              </Link>
+            </>
           )}
           <div className="pt-3 border-t border-purple-500/15 flex flex-col gap-2">
             {user ? (

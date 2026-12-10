@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { PresenceProvider } from '@/contexts/PresenceContext';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { HomePage } from '@/pages/HomePage';
@@ -11,6 +12,7 @@ import { OpenLookupPage } from '@/pages/OpenLookupPage';
 import { LetterViewPage } from '@/pages/LetterViewPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { AdminPage } from '@/pages/AdminPage';
+import { LiveAnalyticsPage } from '@/pages/LiveAnalyticsPage';
 import { initNativeBridge } from '@/lib/nativeBridge';
 
 function AppShell() {
@@ -43,6 +45,7 @@ function AppShell() {
           <Route path="/letter/:slug" element={<LetterViewPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/analytics" element={<LiveAnalyticsPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
       </main>
@@ -55,7 +58,9 @@ export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppShell />
+        <PresenceProvider>
+          <AppShell />
+        </PresenceProvider>
       </AuthProvider>
     </BrowserRouter>
   );

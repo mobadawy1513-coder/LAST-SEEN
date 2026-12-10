@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ShieldAlert,
   Users,
@@ -101,10 +102,16 @@ export function AdminPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white">لوحة التحكم الإدارية</h1>
         </div>
 
-        <button type="button" onClick={loadData} disabled={loading} className="btn-secondary text-sm">
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>تحديث</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <Link to="/analytics" className="btn-primary text-sm">
+            <Activity className="h-4 w-4" />
+            <span>المتواجدون الآن وذروة الاستخدام</span>
+          </Link>
+          <button type="button" onClick={loadData} disabled={loading} className="btn-secondary text-sm">
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>تحديث</span>
+          </button>
+        </div>
       </div>
 
       {error && (
